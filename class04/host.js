@@ -32,7 +32,13 @@ $("offBtn").onclick = () => {
   H = { mode: "offline", off: { phase: 1, teams: [], subs: { 1: {}, 2: {}, 3: {} }, deadline: 0 } }; saveH(); enter();
 };
 function setMsg(t) { $("setupMsg").style.color = "var(--red)"; $("setupMsg").textContent = t; }
-$("quitBtn").onclick = () => { if (confirm("처음 화면으로 돌아갈까요? (게임 기록은 남아 있어요)")) location.reload(); };
+$("quitBtn").onclick = () => { if (!confirm("처음 화면으로 돌아갈까요? (지금 게임은 서버에 남아 있어 '이어하기'로 다시 열 수 있어요)")) return; H.auto = false; saveH(); location.reload(); };
+$("newGameBtn").onclick = async () => {
+  if (offline()) { if (!confirm("오프라인 기록을 모두 지우고 새로 시작할까요?")) return; H = { mode: "offline", off: { phase: 1, teams: [], subs: { 1: {}, 2: {}, 3: {} }, deadline: 0 } }; saveH(); lastStage = ""; render(); return; }
+  if (!confirm("새 게임을 만들까요?\n새 참여 코드가 생기고 입장·제출 기록이 모두 비어요.\n학생들은 새 참여 코드로 다시 입장해야 해요. (지금 게임 " + H.pin + "은 서버에 남아 있어요)")) return;
+  try { const j = await api({ a: "create", key: H.key }); H = { mode: "online", key: H.key, pin: j.pin }; saveH(); G = j; lastStage = ""; qrFor = ""; enter(); toast("새 게임 " + j.pin + "을 만들었어요."); }
+  catch (e) { alert(e.server ? e.message : "서버에 연결하지 못했어요."); }
+};
 
 let pollT = null;
 function enter() {
@@ -221,5 +227,5 @@ function renderAns() {
     ${A.checkout ? `<h4>4. 계산대 옆 1칸 효과 순위</h4><div>${A.checkout.map((c, k) => `${k + 1}. ${PN[c.i]} ${won(c.v)}`).join(" · ")}</div>` : ""}`;
 }
 
-if (H.mode === "online" && H.pin && H.key && API && QS.get("resume") !== "0") { /* 새로고침해도 이어서 */ $("inKey").value = H.key; $("inPin").value = H.pin; $("resumeBtn").click(); }
+if (H.mode === "online" && H.pin && H.key && API && H.auto !== false && QS.get("resume") !== "0") { /* 새로고침해도 이어서 */ $("inKey").value = H.key; $("inPin").value = H.pin; $("resumeBtn").click(); }
 else if (H.mode === "offline" && H.off) { /* 오프라인은 처음 화면에서 선택 */ }
