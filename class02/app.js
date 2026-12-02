@@ -17,20 +17,21 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 
 // ---------- SVG 도구 ----------
 function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
-function mapper(box, xr, yr) {   // 가로·세로 같은 비율(거리가 그림에서도 정확하도록)
-  const s = Math.min(box.w / (xr[1] - xr[0]), box.h / (yr[1] - yr[0]));
-  const w = (xr[1] - xr[0]) * s, h = (yr[1] - yr[0]) * s, ox = box.x + (box.w - w) / 2, oy = box.y + (box.h - h) / 2;
-  return { X: v => ox + (v - xr[0]) * s, Y: v => oy + h - (v - yr[0]) * s, s, ox, oy, w, h, xr, yr };
+function mapper(box, xr, yr, free) {   // 기본: 가로·세로 같은 비율(거리가 그림에서도 정확하도록). free=true면 칸을 꽉 채움
+  let sx = box.w / (xr[1] - xr[0]), sy = box.h / (yr[1] - yr[0]);
+  if (!free) sx = sy = Math.min(sx, sy);
+  const w = (xr[1] - xr[0]) * sx, h = (yr[1] - yr[0]) * sy, ox = box.x + (box.w - w) / 2, oy = box.y + (box.h - h) / 2;
+  return { X: v => ox + (v - xr[0]) * sx, Y: v => oy + h - (v - yr[0]) * sy, s: sx, sx, sy, ox, oy, w, h, xr, yr };
 }
 function axes(svg, M, xstep, ystep, xlab, ylab, fmt) {
   fmt = fmt || (v => v);
   for (let v = Math.ceil(M.xr[0] / xstep) * xstep; v <= M.xr[1] + 1e-9; v += xstep) {
     svg.appendChild(el("line", { x1: M.X(v), y1: M.oy, x2: M.X(v), y2: M.oy + M.h, class: "grid" }));
-    if (xstep * M.s >= 24 || v === Math.ceil(M.xr[0] / xstep) * xstep || v + xstep > M.xr[1] + 1e-9) svg.appendChild(el("text", { x: M.X(v), y: M.oy + M.h + 16, class: "tick", "text-anchor": "middle" }, fmt(v)));
+    if (xstep * M.sx >= 24 || v === Math.ceil(M.xr[0] / xstep) * xstep || v + xstep > M.xr[1] + 1e-9) svg.appendChild(el("text", { x: M.X(v), y: M.oy + M.h + 16, class: "tick", "text-anchor": "middle" }, fmt(v)));
   }
   for (let v = Math.ceil(M.yr[0] / ystep) * ystep; v <= M.yr[1] + 1e-9; v += ystep) {
     svg.appendChild(el("line", { x1: M.ox, y1: M.Y(v), x2: M.ox + M.w, y2: M.Y(v), class: "grid" }));
-    if (ystep * M.s >= 14) svg.appendChild(el("text", { x: M.ox - 6, y: M.Y(v) + 4, class: "tick", "text-anchor": "end" }, fmt(v)));
+    if (ystep * M.sy >= 14) svg.appendChild(el("text", { x: M.ox - 6, y: M.Y(v) + 4, class: "tick", "text-anchor": "end" }, fmt(v)));
   }
   svg.appendChild(el("line", { x1: M.ox, y1: M.oy + M.h, x2: M.ox + M.w, y2: M.oy + M.h, class: "axis" }));
   svg.appendChild(el("line", { x1: M.ox, y1: M.oy, x2: M.ox, y2: M.oy + M.h, class: "axis" }));
@@ -64,11 +65,14 @@ function renderCases() {
 function renderPlot1() {
   const svg = $("plot1"); svg.innerHTML = "";
   const u = S.c1.unit, t = tgt1(), comp = computed(), R = ranked1(), top = new Set(comp ? R.slice(0, 3).map(x => x.m.name) : []);
-  const M = mapper({ x: 60, y: 30, w: 560, h: 440 }, [10, 70], [0, 50 * u]);
+  const M = mapper({ x: 60, y: 30, w: 560, h: 440 }, [10, 70], [0, 50 * u], u !== 1);
   axes(svg, M, 10, 10 * u, "나이 (세)", u === 1 ? "월 소비 (만 원)" : "월 소비 (천 원)");
   const P = m => [M.X(m.age), M.Y(m.spend * u)];
   const [tx, ty] = P(t);
-  if (comp) svg.appendChild(el("circle", { cx: tx, cy: ty, r: R[2].d * M.s, class: "ring" }));
+  if (comp) {
+    const cp = el("clipPath", { id: "clip1" }); cp.appendChild(el("rect", { x: M.ox, y: M.oy, width: M.w, height: M.h })); svg.appendChild(cp);
+    svg.appendChild(el("ellipse", { cx: tx, cy: ty, rx: R[2].d * M.sx, ry: R[2].d * M.sy, class: "ring", "clip-path": "url(#clip1)" }));
+  }
   const sel = MEMBERS.find(m => m.name === S.c1.sel);
   if (sel) {
     const [mx, my] = P(sel);
@@ -77,7 +81,7 @@ function renderPlot1() {
     svg.appendChild(el("line", { x1: tx, y1: ty, x2: mx, y2: my, class: "hyp" }));
     svg.appendChild(el("text", { x: (tx + mx) / 2 + 8, y: (ty + my) / 2 - 8, class: "hlab" }, "d = " + r2(d1(sel))));
   }
-  const crowd = u !== 1;   // 천 원 단위에서는 이름이 겹치므로 Top 3와 선택만 표시
+  const crowd = false;
   MEMBERS.forEach(m => {
     const [x, y] = P(m), g = S.c1.guess[S.c1.cs] === m.name;
     const c = el("circle", { cx: x, cy: y, r: 8, class: "pt" + (top.has(m.name) ? " top" : "") + (sel === m ? " sel" : "") + (g ? " guess" : "") });
@@ -123,8 +127,9 @@ function render1() {
   if (u !== 1 && comp) {
     const R1 = MEMBERS.map(m => ({ m, d: Math.hypot(m.age - t.age, m.spend - t.spend) })).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.m.name).join(", ");
     const R10 = R.slice(0, 3).map(x => `${x.m.name}(${x.m.age}세)`).join(", ");
-    w.classList.remove("hide"); w.innerHTML = `단위만 ‘천 원’으로 바꿨는데 Top 3가 달라졌어요! 만 원: ${R1} → 천 원: ${R10}<br><span style="font-weight:600">월 소비 1천 원 차이가 나이 1살 차이와 같은 크기로 계산되기 때문이에요. 이 문제는 3차시에서 다시 만나요.</span>`;
-  } else w.classList.add("hide");
+    w.classList.remove("hide"); w.innerHTML = `단위만 ‘천 원’으로 바꿨는데 Top 3가 달라졌어요! 만 원: ${R1} → 천 원: ${R10}<br><span style="font-weight:600">월 소비 1천 원 차이가 나이 1살 차이와 같은 크기로 계산되기 때문이에요. 같은 거리 안의 범위(점선)가 옆으로 납작한 타원이 된 것도 그 때문이에요. 이 문제는 3차시에서 다시 만나요.</span>`;
+  } else if (u !== 1) { w.classList.remove("hide"); w.innerHTML = `<span style="font-weight:600">천 원 단위에서는 세로 눈금이 가로보다 훨씬 촘촘해요(그래프를 칸에 맞춰 늘려 그림). ‘모든 회원과 거리 계산’을 눌러 Top 3가 어떻게 바뀌는지 보세요.</span>`; }
+  else w.classList.add("hide");
   // 표
   $("c1count").textContent = `${MEMBERS.length}명`;
   const rows = comp ? R : MEMBERS.map(m => ({ m, d: d1(m) }));
