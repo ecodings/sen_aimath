@@ -264,3 +264,8 @@ header .sub{min-width:0}
 .mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
 .mini .mt{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:2px}
 .mini svg{width:100%;height:auto;display:block}
+/* 화면 흔들림 방지: 스크롤바 자리를 항상 비워 두고, 바뀌는 글 상자의 높이를 고정 */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+.side .hint{min-height:calc(1.55em * 4 + 20px);box-sizing:border-box}
+#pSub{min-height:calc(1.4em * 2)}
+.eq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
