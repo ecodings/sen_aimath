@@ -14,7 +14,7 @@ body{font-size:16px}
 .pinchip{background:var(--yel);color:#3a2a00;border-radius:12px;padding:4px 14px;font-weight:800;font-size:15px}
 .pinchip b{font-size:26px;letter-spacing:3px;margin-left:6px}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.steps div{flex:1;min-width:92px;text-align:center;border-radius:10px;padding:8px 6px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+.steps div{flex:1;min-width:84px;text-align:center;border-radius:10px;padding:8px 6px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
 .steps div.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .steps div.done{color:var(--blue-d);background:var(--ice)}
 .stage{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
@@ -48,6 +48,10 @@ body{font-size:16px}
 .toggles{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-weight:700}
 .toggles label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .toggles input{width:18px;height:18px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.split div{background:var(--ice);border-radius:12px;padding:12px 14px;font-size:15px}
+.split span{font-size:26px;font-weight:800;color:var(--navy)}
+.minis{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 </style>
 </head>
 <body>
@@ -99,11 +103,12 @@ body{font-size:16px}
 <div class="overlay" id="manOv"><div class="modalbox">
   <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:20px;color:var(--navy)">🛠 팀 관리</div><button class="btn g" id="manClose">닫기</button></div>
   <div class="small muted" style="margin:6px 0 10px">장난스러운 이름은 바꾸거나 숨길 수 있어요. 숨긴 팀은 순위판에 나오지 않아요.</div>
-  <div style="overflow-x:auto"><table><thead><tr><th>팀</th><th>Lv1</th><th>Lv2</th><th>Lv3</th><th>관리</th></tr></thead><tbody id="manBody"></tbody></table></div>
+  <div style="overflow-x:auto"><table><thead><tr id="manHead"></tr></thead><tbody id="manBody"></tbody></table></div>
 </div></div>
 
 <script src="config.js"></script>
-<script src="data.js"></script>
+<script src="penguins.js"></script>
+<script src="board.js"></script>
 <script src="game.js"></script>
 <script src="host.js"></script>
 </body>

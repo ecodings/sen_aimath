@@ -10,8 +10,8 @@
  */
 var DEFAULT_HOST_KEY = 'class07';
 var MAX_TEAMS = 40;
-var OPEN_PHASE = { '1': 1, '2': 3, '3': 5 };   // 레벨 → 선을 받는 단계
-var LAST_PHASE = 6;
+var OPEN_PHASE = { '1': 1, '2': 3, '3': 5, '4': 7, '5': 9 };   // 1 Lv1 · 2 Lv2 · 3 Lv3 1차 · 4 Lv3 2차 · 5 스피드 → 선을 받는 단계
+var LAST_PHASE = 10;
 var KEEP_MS = 3 * 24 * 3600 * 1000;           // 3일 지난 게임은 정리
 
 function doGet(e) {
@@ -59,10 +59,17 @@ function cleanName_(s) {
   if (s.length < 1 || s.length > 12) throw new Error('팀 이름은 1~12글자로 정해 주세요.');
   return s;
 }
-function cleanLine_(s) {   // 'a,b' (기울기, 절편)
-  var m = String(s || '').replace(/\s/g, '').match(/^(-?\d{1,4}(?:\.\d{1,6})?),(-?\d{1,5}(?:\.\d{1,6})?)$/);
-  if (!m) throw new Error('선의 식이 잘못됐어요.');
+function cleanOne_(s) {   // 't,c' (각도, 위치) 또는 'x'(없음)
+  if (s === 'x') return 'x';
+  var m = String(s || '').match(/^(-?\d{1,3}(?:\.\d{1,6})?),(-?\d{1,4}(?:\.\d{1,6})?)$/);
+  if (!m || Math.abs(Number(m[1])) > 90) throw new Error('경계선 정보가 잘못됐어요.');
   return Number(m[1]).toFixed(4) + ',' + Number(m[2]).toFixed(4);
+}
+function cleanLine_(s, r) {   // 스피드(5)는 선 5개를 ';'로 이어 붙임
+  s = String(s || '').replace(/\s/g, '');
+  if (String(r) !== '5') { var one = cleanOne_(s); if (one === 'x') throw new Error('경계선 정보가 잘못됐어요.'); return one; }
+  var a = s.split(';'); if (a.length !== 5) throw new Error('스피드 라운드 정보가 잘못됐어요.');
+  return a.map(cleanOne_).join(';');
 }
 function rid_() {
   var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = '';
@@ -104,7 +111,7 @@ function handle_(p) {
       cleanup_();
       var pin;
       do { pin = String(1000 + Math.floor(Math.random() * 9000)); } while (load_(pin));
-      var g = { pin: pin, created: Date.now(), phase: 0, deadline: 0, teams: [], subs: { '1': {}, '2': {}, '3': {} } };
+      var g = { pin: pin, created: Date.now(), phase: 0, deadline: 0, teams: [], subs: { '1': {}, '2': {}, '3': {}, '4': {}, '5': {} } };
       save_(g);
       return view_(g, p);
     });
@@ -130,9 +137,10 @@ function handle_(p) {
 
   if (a === 'submit') {
     return withLock_(function () {
-      var g = mustGame_(p.pin), r = String(p.r), d = cleanLine_(p.d);
-      if (!OPEN_PHASE[r]) throw new Error('레벨 번호가 잘못됐어요.');
-      if (g.phase !== OPEN_PHASE[r]) throw new Error('지금은 Lv' + r + ' 선을 받는 시간이 아니에요.');
+      var g = mustGame_(p.pin), r = String(p.r), d = cleanLine_(p.d, p.r);
+      if (!OPEN_PHASE[r]) throw new Error('단계 번호가 잘못됐어요.');
+      if (g.phase !== OPEN_PHASE[r]) throw new Error('지금은 이 단계의 선을 받는 시간이 아니에요.');
+      g.subs[r] = g.subs[r] || {};
       if (!g.teams.some(function (t) { return t.id === p.id; })) throw new Error('입장 정보가 없어요. 다시 입장해 주세요.');
       g.subs[r][p.id] = d; save_(g);
       return { ok: true, r: r, d: d };
@@ -155,11 +163,11 @@ function handle_(p) {
       var nm = cleanName_(p.name);
       g.teams.forEach(function (t) { if (t.id === p.id) t.name = nm; });
     } else if (a === 'manual') {   // 기기 문제로 제출 못 한 팀: 선의 식으로 대신 입력
-      var mn = cleanName_(p.name), r = String(p.r), d = cleanLine_(p.d);
-      if (!OPEN_PHASE[r]) throw new Error('레벨 번호가 잘못됐어요.');
+      var mn = cleanName_(p.name), r = String(p.r), d = cleanLine_(p.d, p.r);
+      if (!OPEN_PHASE[r]) throw new Error('단계 번호가 잘못됐어요.');
       var team = g.teams.filter(function (t) { return t.name.toLowerCase() === mn.toLowerCase(); })[0];
       if (!team) { team = { id: rid_(), name: mn, h: 0, t: Date.now() }; g.teams.push(team); }
-      g.subs[r][team.id] = d;
+      g.subs[r] = g.subs[r] || {}; g.subs[r][team.id] = d;
     } else if (a === 'unsub') {
       var rr = String(p.r); if (g.subs[rr]) delete g.subs[rr][p.id];
     } else {

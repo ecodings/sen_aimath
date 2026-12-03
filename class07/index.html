@@ -10,7 +10,7 @@
 <body>
 <header>
   <div class="logo"><span class="pg">🐧</span> 펭귄 <span>경계선</span> 대회</div>
-  <div class="sub">선 하나로 두 종을 나누자 · 새로 온 펭귄도 맞힐 수 있을까?</div>
+  <div class="sub">선 하나로 두 종을 나누자 · 새로 오는 펭귄도 맞힐 수 있을까?</div>
   <div class="chips">
     <div class="chip hide" id="cTeam"></div>
     <div class="chip hide" id="cTimer">⏱ <b id="cTimerV"></b></div>
@@ -22,9 +22,9 @@
   <div class="joincard">
     <div class="kick">AI 수학 · 분류 모델</div>
     <h1>펭귄 <span>경계선</span> 대회</h1>
-    <div class="lead">선풍기 4대로 선을 움직여 두 종류의 펭귄을 나눠 보세요.<br>진짜 승부는 <b>나중에 새로 온 펭귄 10마리</b>!</div>
+    <div class="lead">레버 두 개로 경계선을 정해 두 종류의 펭귄을 나눠 보세요.<br>진짜 승부는 <b>나중에 새로 오는 펭귄</b>을 맞히는 것!</div>
     <div class="modecards" id="modeCards">
-      <button class="modecard" id="soloBtn"><div class="em">🧑‍💻</div><b>혼자 하기</b><span>레벨 3개를 자유롭게 연습</span></button>
+      <button class="modecard" id="soloBtn"><div class="em">🧑‍💻</div><b>혼자 하기</b><span>Lv1~3 + 스피드 · 할 때마다 새 판</span></button>
       <button class="modecard" id="contestBtn"><div class="em">🏆</div><b>대회 참가</b><span>참여 코드로 입장 · 팀 순위 경쟁</span></button>
     </div>
     <div id="contestFields" class="hide">
@@ -35,10 +35,10 @@
     </div>
     <div class="msg" id="joinMsg"></div>
     <div class="rules">
-      <b>⬆⬇ 위·아래 선풍기</b> 선을 위아래로 평행이동 (절편 바꾸기)<br>
-      <b>⬅➡ 왼쪽·오른쪽 선풍기</b> 선을 돌리기 (기울기 바꾸기)<br>
-      누르고 있으면 점점 빨라져요. 키보드 화살표도 돼요.<br>
-      <b>점수</b> = 새 펭귄 10마리 중 몇 마리를 맞혔나 (같으면 길 폭이 넓은 팀이 이겨요)
+      <b>각도 레버</b> 경계선을 돌려요 · <b>위치 레버</b> 경계선을 평행이동해요<br>
+      ◀ ▶ 버튼은 조금씩, 누르고 있으면 빨라져요. 키보드 ←→ 각도, ↑↓ 위치<br>
+      <b>Lv1</b> 연습 · <b>Lv2</b> 길이 안 보여요 · <b>Lv3</b> 길 잃은 펭귄, 두 번 기회 · <b>⏱ 스피드</b> 20초 × 5판<br>
+      <b>점수</b> = 새 펭귄을 맞힌 수 (모두 50점 만점)
     </div>
   </div>
 </div>
@@ -51,13 +51,16 @@
     <div class="play" id="playBox">
       <div>
         <div class="arena" id="arena">
-          <div class="plotwrap"><svg class="plot" id="plot"></svg></div>
+          <div class="speedbar hide" id="speedBar"><i id="speedFill"></i><span id="speedTxt"></span></div>
+          <svg class="plot" id="plot"></svg>
+          <div id="leverBox"></div>
         </div>
         <div class="legend2" id="legend"></div>
       </div>
       <div class="side" id="side"></div>
     </div>
     <div class="wait hide" id="waitBox"></div>
+    <div class="hide" id="sumBox"></div>
   </main>
   <aside class="board hide" id="board">
     <h3>🏆 팀 순위</h3>
@@ -68,7 +71,8 @@
 </div>
 
 <script src="config.js"></script>
-<script src="data.js"></script>
+<script src="penguins.js"></script>
+<script src="board.js"></script>
 <script src="game.js"></script>
 <script src="student.js"></script>
 </body>
