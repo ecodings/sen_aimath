@@ -135,8 +135,8 @@ function resultView(r, seed, L, opts) {
   // 한 장으로: 나 vs 컴퓨터 (점수·길 폭) + 이유 + 버튼, 개념 설명은 접을 수 있게
   const col = (cls, label, c, w, chk) => `<div class="${cls}">${chk || ""}<span class="small">${label}</span><b>${c}<small>/${n}</small></b><span class="small">길 폭 ${w}</span></div>`;
   const me = top ? col("mine", "내 선", top.j.correct, top.e.wrong && bd.show !== "except" ? "없음" : f2(2 * top.e.h) + "mm") : col("mine", "내 선", "-", "-");
-  const cH0 = r === 3 ? "" : col("cmp", "컴퓨터 · 예외 0", H.correct, f2(2 * bd.svm.h) + "mm", `<input type="checkbox" id="cH" ${cur.comp.hard ? "checked" : ""} title="선 보기">`);
-  const cS0 = r === 4 && So ? col("cmp2", "컴퓨터 · 예외 1", So.correct, f2(2 * bd.soft.h) + "mm", `<input type="checkbox" id="cS" ${cur.comp.soft ? "checked" : ""} title="선 보기">`) : "";
+  const cH0 = r === 3 ? "" : col("cmp", "컴퓨터 예외0", H.correct, f2(2 * bd.svm.h) + "mm", `<input type="checkbox" id="cH" ${cur.comp.hard ? "checked" : ""} title="선 보기">`);
+  const cS0 = r === 4 && So ? col("cmp2", "컴퓨터 예외1", So.correct, f2(2 * bd.soft.h) + "mm", `<input type="checkbox" id="cS" ${cur.comp.soft ? "checked" : ""} title="선 보기">`) : "";
   const head = top ? `<div class="rhead"><h3>🐧 새 펭귄 ${n}마리 결과</h3><span class="ptchip">+${pt(top.pts)}<small>/${MAXPT[r]}점</small></span></div>`
     : `<div class="rhead"><h3>🐧 새 펭귄 ${n}마리 도착!</h3></div>`;
   const why = top ? `<div class="why">${bd.show === "except" ? `예외로 둔 펭귄 <b>${top.e.wrong}마리</b> · ` : ""}${top.why}</div>` : `<div class="why">이번에는 선을 긋지(제출하지) 않았어요.</div>`;

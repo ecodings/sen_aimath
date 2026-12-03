@@ -329,3 +329,8 @@ main:has(#speedBar:not(.hide)){--cut2:38px}
 .orient{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
 .orient div{font-size:14px}
 .sides{margin-top:4px}
+.vs3>div{padding:8px 4px}
+.vs3 .small{white-space:nowrap;font-size:12px}
+.vs3 input{top:auto;right:auto;bottom:6px;left:50%;transform:translateX(-50%);width:15px;height:15px}
+.vs3>div:has(input){padding-bottom:26px}
+.vs3>div.mine{padding-bottom:26px}
