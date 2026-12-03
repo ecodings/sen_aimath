@@ -231,3 +231,15 @@ async function api(params) {
 function toast(t) { let e = $("toast"); if (!e) { e = document.createElement("div"); e.id = "toast"; e.className = "toast"; document.body.appendChild(e); } e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2200); }
 const mmss = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- 한 화면에 맞추기: 페이지가 넘치면 그림 높이를 줄이고, 옆 패널은 화면 안에서만 ----------
+function fitScreen() {
+  const svg = $("plot"), side = $("side"); if (!svg) return;
+  svg.style.maxHeight = ""; if (side) side.style.maxHeight = "";
+  if (window.innerWidth < 981) return;
+  const over = document.documentElement.scrollHeight - window.innerHeight;
+  if (over > 0) { const h = svg.getBoundingClientRect().height; svg.style.maxHeight = Math.max(200, h - over - 4) + "px"; }
+  if (side && !side.closest(".hide")) { const top = side.getBoundingClientRect().top + window.scrollY; side.style.maxHeight = Math.max(240, window.innerHeight - top - 12) + "px"; }
+}
+let fitT = null;
+window.addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fitScreen, 120); });

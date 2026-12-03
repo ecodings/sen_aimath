@@ -56,11 +56,9 @@ function legend(result) {
 function playSide(btn) {
   const full = cur.bd.show === "full";
   $("side").innerHTML = `
-    <div class="card"><h3>내 경계선</h3><div class="eq" id="pEq"></div><div class="small muted" id="pAng"></div><div class="orient" id="pOri"></div></div>
-    <div class="card"><h3>선 검사</h3>
-      <div class="stat"><span id="pWrongL">반대편에 있는 펭귄</span><span class="v" id="pWrong"></span></div>
-      ${full ? `<div class="stat"><span>노란 길 폭</span><span class="v" id="pWidth"></span></div>
-      <div class="small muted" style="margin-top:6px">선에서 가장 가까운 펭귄까지 거리</div><div class="sides"><div id="pUp"></div><div id="pDn"></div></div>` : ""}
+    <div class="card"><h3>내 경계선 <span class="small muted" id="pAng" style="font-weight:600"></span></h3><div class="eq" id="pEq"></div><div class="orient" id="pOri"></div>
+      <div class="stat" style="margin-top:6px"><span id="pWrongL">반대편에 있는 펭귄</span><span class="v" id="pWrong"></span></div>
+      ${full ? `<div class="stat"><span>노란 길 폭</span><span class="v" id="pWidth"></span></div><div class="sides"><div id="pUp"></div><div id="pDn"></div></div>` : ""}
       <div class="hint" id="pHint"></div></div>
     ${btn ? `<div class="card" id="pAct">${btn}</div>` : ""}`;
   legend(false);
@@ -71,7 +69,7 @@ function drawPlay() {
   const { E } = drawBoard($("plot"), bd, { line: cur.line, mode: committed ? "solid" : "sketch", street: bd.show === "full", ghost: cur.r === 4 && cur.view === "play" ? 0 : null });
   cur.e = E; LV.sync();
   if (!$("pEq")) return;
-  $("pEq").textContent = fmtLine(cur.line); $("pAng").textContent = `각도 ${f1(cur.line.t)}°`;
+  $("pEq").textContent = fmtLine(cur.line); $("pAng").textContent = `· 각도 ${f1(cur.line.t)}°`;
   const upS = E.posUp ? bd.pos : bd.neg, dnS = E.posUp ? bd.neg : bd.pos;
   const tr = cur.line.t * Math.PI / 180, sideP = Math.cos(tr) > 0.38 ? ["위쪽", "아래쪽"] : -Math.sin(tr) > 0 ? ["오른쪽", "왼쪽"] : ["왼쪽", "오른쪽"];
   $("pOri").innerHTML = `<div><img src="${P[upS].img}">선 ${sideP[0]} → ${P[upS].name}</div><div><img src="${P[dnS].img}">선 ${sideP[1]} → ${P[dnS].name}</div>`;
@@ -82,7 +80,7 @@ function drawPlay() {
     $("pWidth").textContent = E.wrong ? "길이 없어요" : f2(2 * E.h) + " mm"; $("pWidth").className = "v" + (E.wrong ? " bad" : "");
     const fin = v => isFinite(v) && !E.wrong, nU = fin(E.hUp) && E.hUp < E.hDn * 0.8, nD = fin(E.hDn) && E.hDn < E.hUp * 0.8;
     $("pUp").className = nU ? "narrow" : ""; $("pDn").className = nD ? "narrow" : "";
-    $("pUp").innerHTML = `${P[upS].name} 쪽<b>${fin(E.hUp) ? f2(E.hUp) + "mm" : "-"}</b>`; $("pDn").innerHTML = `${P[dnS].name} 쪽<b>${fin(E.hDn) ? f2(E.hDn) + "mm" : "-"}</b>`;
+    $("pUp").innerHTML = `${P[upS].name}까지<b>${fin(E.hUp) ? f2(E.hUp) + "mm" : "-"}</b>`; $("pDn").innerHTML = `${P[dnS].name}까지<b>${fin(E.hDn) ? f2(E.hDn) + "mm" : "-"}</b>`;
     if (E.wrong) h = `<b>빨간 동그라미</b> 펭귄 ${E.wrong}마리가 반대편에 있어요. 레버로 선을 움직여 두 무리를 완전히 나눠 보세요.`;
     else if (nU || nD) h = `다 나눴어요! 그런데 선이 <b>${P[nU ? upS : dnS].name}</b> 쪽에 붙어 있어요. 새 펭귄이 그쪽 가장자리로 오면 틀리기 쉬워요. <b>노란 길</b>을 넓혀 볼까요?`;
     else { h = `두 무리 사이 가운데쯤이에요! 각도도 바꿔 보며 <b>노란 길이 가장 넓어지는</b> 선을 찾아보세요.`; ok = true; }
@@ -102,7 +100,7 @@ function openPlay(r, seed, L0, btn) {
   cur.r = r; cur.seed = seed; cur.bd = stageBoard(seed, r); cur.view = "play";
   cur.line = Object.assign({}, L0 || initLine(cur.bd)); cur.committed = "";
   $("lvName").textContent = cur.bd.name + (r === 3 ? " · 1차" : r === 4 ? " · 2차 (한 번 더!)" : ""); $("lvSub").textContent = cur.bd.sub || "";
-  $("speedBar").classList.add("hide"); show("play"); playSide(btn); LV.setEnabled(canEdit()); drawPlay();
+  $("speedBar").classList.add("hide"); show("play"); playSide(btn); LV.setEnabled(canEdit()); drawPlay(); fitScreen();
 }
 // 펭귄이 선 긋기
 async function commitAnim(dur) {
@@ -123,35 +121,34 @@ function resultView(r, seed, L, opts) {
   const draw = noAnim => drawBoard($("plot"), bd, { line: L, mode: "solid", street: true, wave: S.wave, comp: comps(), tagOut: r >= 3, noAnim });
   draw(false); legend(r !== 3);
   const n = bd.waves[S.wave].P.length, H = compJudge(bd, bd.svm, S.wave), So = bd.soft ? compJudge(bd, bd.soft, S.wave) : null;
-  let top;
-  if (!L) top = `<div class="card"><h3>🐧 새 펭귄 ${n}마리 도착!</h3><div class="note">이번에는 선을 긋지(제출하지) 않았어요. 새 펭귄이 어디로 왔는지 살펴보세요.</div></div>`;
-  else {
+  let top = null;
+  if (L) {
     const e = evaluate(bd, L), j = judge(bd, L, S.wave, e.posUp), pts = j.correct * S.w;
     const wrongNew = j.ok.map((o, i) => o ? null : i).filter(i => i != null);
     let why = "";
     if (!e.wrong && isFinite(e.hUp) && isFinite(e.hDn)) { const nearS = e.hUp < e.hDn ? (e.posUp ? bd.pos : bd.neg) : (e.posUp ? bd.neg : bd.pos);
       why = Math.abs(e.hUp - e.hDn) > 0.2 * Math.max(e.hUp, e.hDn) ? `내 선은 <b>${P[nearS].name}</b> 쪽에 더 붙어 있었어요 (${f2(Math.min(e.hUp, e.hDn))}mm vs ${f2(Math.max(e.hUp, e.hDn))}mm). ` : `내 선은 두 무리 사이 가운데에 가까웠어요. `; }
     else if (e.wrong) why = `훈련 펭귄 ${e.wrong}마리를 예외로 두었어요. `;
-    why += wrongNew.length ? `틀린 새 펭귄 ${wrongNew.length}마리는 모두 내 선에서 ${f1(Math.max(...wrongNew.map(i => Math.abs(j.d[i]))))}mm 안쪽, 경계 가까이에 왔어요.` : `새 펭귄을 모두 맞혔어요!`;
-    top = `<div class="card"><h3>🐧 새 펭귄 ${n}마리 결과</h3>
-      <div class="scorebox"><div class="kpi ${j.correct >= n * .9 ? "good" : j.correct <= n * .65 ? "bad" : "lv"}"><div class="l">맞힌 새 펭귄</div><div class="v">${j.correct}<small>/${n}</small></div></div>
-      <div class="kpi"><div class="l">얻은 점수</div><div class="v">${pt(pts)}<small>/${MAXPT[r]}점</small></div></div></div>
-      <div class="stat" style="margin-top:6px"><span>내 노란 길 폭</span><span class="v">${f2(2 * e.h)}mm</span></div>
-      ${bd.show === "except" ? `<div class="stat"><span>예외로 둔 펭귄</span><span class="v">${e.wrong}마리</span></div>` : ""}
-      <div class="why">${why}</div></div>`;
+    why += !wrongNew.length ? `새 펭귄을 모두 맞혔어요!` : `틀린 새 펭귄 ${wrongNew.length}마리는 ${wrongNew.length > 1 ? "모두 " : ""}내 선에서 ${f2(Math.max(...wrongNew.map(i => Math.abs(j.d[i]))))}mm 이내, 경계 바로 옆에 왔어요.`;
+    top = { j, e, pts, why };
   }
-  const cmp = r === 3 ? "" : `<div class="vs">${`<div class="cmp"><span class="small">컴퓨터 · 예외 0</span><b>${H.correct}/${n}</b><span class="small">길 폭 ${f2(2 * bd.svm.h)}mm</span></div>`}${r === 4 && So ? `<div class="cmp2"><span class="small">컴퓨터 · 예외 1</span><b>${So.correct}/${n}</b><span class="small">길 폭 ${f2(2 * bd.soft.h)}mm</span></div>` : ""}</div>`;
-  const concept = r === 3 ? `<div class="card"><h3>🤔 생각해 보기</h3><div class="small" style="line-height:1.7">① <b>길 잃은 펭귄</b> 1마리까지 지키려면 선이 어디를 지나야 했나요?<br>② 새 펭귄은 주로 어디로 왔나요? 길 잃은 펭귄 근처였나요, 무리 쪽이었나요?<br>③ <b>2차</b>에서는 선을 다시 그을 수 있어요. 이번에 온 펭귄은 흐리게 남겨 둘게요.</div></div>`
-    : r === 4 ? `<div class="card"><h3>💡 한 마리를 포기하면?</h3><div class="small" style="line-height:1.7">훈련 펭귄을 <b>한 마리도 놓치지 않으려는 선</b>은 길 잃은 펭귄에 끌려가 길이 좁아져요. 그 선은 새 펭귄을 자주 틀려요.<br>
-      <b>한 마리를 예외로 인정</b>하면 길이 훨씬 넓어지고 새 펭귄에 강해져요. 이렇게 예외를 조금 허용하고 길을 넓히는 방법이 <b>소프트 마진 SVM</b>이에요. 훈련 데이터에만 딱 맞추다 새 데이터에 약해지는 것을 <b>과대적합</b>이라고 해요.</div>${toggles()}</div>`
-    : `<div class="card"><h3>💡 왜 길이 넓으면 좋을까?</h3><div class="small" style="line-height:1.7">훈련 펭귄을 모두 나누는 선은 셀 수 없이 많아요. 새 펭귄은 무리의 <b>가장자리</b>에 오기도 하는데, 선이 한쪽 무리에 붙어 있으면 그런 펭귄을 반대편으로 보내 버려요.
-      양쪽 무리에서 <b>가장 멀리</b> 떨어진 선, 곧 <b>길이 가장 넓은 선</b>을 찾는 방법이 <b>SVM(서포트 벡터 머신)</b>이에요. 길에 닿은 펭귄이 <b>서포트 벡터</b>예요.</div>${toggles()}</div>`;
-  function toggles() { return `<div class="toggles2"><label><input type="checkbox" id="cH" ${cur.comp.hard ? "checked" : ""}> 컴퓨터 선 (예외 0)</label>${r === 4 && bd.soft ? `<label><input type="checkbox" id="cS" ${cur.comp.soft ? "checked" : ""}> 컴퓨터 선 (예외 1)</label>` : ""}</div>`; }
-  $("side").innerHTML = top + (cmp ? `<div class="card" style="padding:10px 12px">${cmp}</div>` : "") + concept + `<div class="card" id="rAct">${opts.actions || ""}</div>`;
+  // 한 장으로: 나 vs 컴퓨터 (점수·길 폭) + 이유 + 버튼, 개념 설명은 접을 수 있게
+  const col = (cls, label, c, w, chk) => `<div class="${cls}">${chk || ""}<span class="small">${label}</span><b>${c}<small>/${n}</small></b><span class="small">길 폭 ${w}</span></div>`;
+  const me = top ? col("mine", "내 선", top.j.correct, top.e.wrong && bd.show !== "except" ? "없음" : f2(2 * top.e.h) + "mm") : col("mine", "내 선", "-", "-");
+  const cH0 = r === 3 ? "" : col("cmp", "컴퓨터 · 예외 0", H.correct, f2(2 * bd.svm.h) + "mm", `<input type="checkbox" id="cH" ${cur.comp.hard ? "checked" : ""} title="선 보기">`);
+  const cS0 = r === 4 && So ? col("cmp2", "컴퓨터 · 예외 1", So.correct, f2(2 * bd.soft.h) + "mm", `<input type="checkbox" id="cS" ${cur.comp.soft ? "checked" : ""} title="선 보기">`) : "";
+  const head = top ? `<div class="rhead"><h3>🐧 새 펭귄 ${n}마리 결과</h3><span class="ptchip">+${pt(top.pts)}<small>/${MAXPT[r]}점</small></span></div>`
+    : `<div class="rhead"><h3>🐧 새 펭귄 ${n}마리 도착!</h3></div>`;
+  const why = top ? `<div class="why">${bd.show === "except" ? `예외로 둔 펭귄 <b>${top.e.wrong}마리</b> · ` : ""}${top.why}</div>` : `<div class="why">이번에는 선을 긋지(제출하지) 않았어요.</div>`;
+  const concept = r === 3 ? `<details class="card concept" ${window.innerHeight > 820 ? "open" : ""}><summary>🤔 생각해 보기</summary><div>① <b>길 잃은 펭귄</b>까지 지키려면 선이 어디를 지나야 했나요?<br>② 새 펭귄은 길 잃은 펭귄 근처로 왔나요, 무리 쪽으로 왔나요?<br>③ <b>2차</b>에서 다시 그을 수 있어요. 이번 펭귄은 흐리게 남아요.</div></details>`
+    : r === 4 ? `<details class="card concept" ${window.innerHeight > 820 ? "open" : ""}><summary>💡 한 마리를 포기하면?</summary><div><b>한 마리도 놓치지 않으려는 선</b>은 길 잃은 펭귄에 끌려가 길이 좁아지고, 새 펭귄을 자주 틀려요. <b>한 마리를 예외로 인정</b>하면 길이 넓어져 새 펭귄에 강해져요. 이것이 <b>소프트 마진 SVM</b>이에요. 훈련 데이터에만 딱 맞추다 새 데이터에 약해지는 것은 <b>과대적합</b>이에요.</div></details>`
+    : `<details class="card concept" ${window.innerHeight > 820 ? "open" : ""}><summary>💡 왜 길이 넓으면 좋을까?</summary><div>훈련 펭귄을 나누는 선은 많지만, 한쪽 무리에 붙은 선은 그쪽 가장자리로 오는 새 펭귄을 틀려요. 양쪽에서 <b>가장 멀리</b> 떨어진 선, 곧 <b>길이 가장 넓은 선</b>을 찾는 방법이 <b>SVM</b>이고, 길에 닿은 펭귄이 <b>서포트 벡터</b>예요.</div></details>`;
+  $("side").innerHTML = `<div class="card">${head}<div class="vs3">${me}${cH0}${cS0}</div>${why}</div><div class="card" id="rAct">${opts.actions || ""}</div>` + concept;
   const cH = $("cH"), cS = $("cS");
   if (cH) cH.onchange = () => { cur.comp.hard = cH.checked; draw(true); };
   if (cS) cS.onchange = () => { cur.comp.soft = cS.checked; draw(true); };
   if (opts.bind) opts.bind();
+  fitScreen();
 }
 
 // ---------- 스피드 라운드 ----------
@@ -168,7 +165,7 @@ function openCase() {
   $("lvName").textContent = `⏱ 스피드 라운드 ${SP.idx + 1}/5 · ${cur.bd.name.replace(/^스피드 [①-⑤] /, "")}`; $("lvSub").textContent = "시간이 끝나는 순간의 선으로 채점해요";
   $("speedBar").classList.remove("hide"); show("play"); playSide(`<button class="btn y" id="spDone" style="width:100%;font-size:17px">✏️ 다 정했어요! 바로 긋기</button><div class="small muted" style="margin-top:6px">${SPEED_SEC}초가 지나면 자동으로 그어져요.</div>`);
   $("spDone").onclick = () => endCase();
-  LV.setEnabled(true); drawPlay();
+  LV.setEnabled(true); drawPlay(); fitScreen();
 }
 function spTick() {
   if (!SP || cur.busy) return;
@@ -223,7 +220,7 @@ function soloLevel(r, L0) {
   const seed = soloSeed[r >= 3 ? 3 : r];
   soloChips(String(r >= 3 ? 3 : r));
   openPlay(r, seed, L0, `<button class="btn y" id="goDraw" style="width:100%;font-size:17px">✏️ 경계선 긋기!</button>
-    <div class="small muted" style="margin-top:6px">선을 정했으면 눌러요. 펭귄이 선을 긋고 나면 <b>새 펭귄 ${stageBoard(seed, r).waves[0].P.length}마리</b>가 와요.</div>`);
+    <div class="small muted" style="margin-top:6px">펭귄이 선을 긋고 나면 <b>새 펭귄 ${stageBoard(seed, r).waves[0].P.length}마리</b>가 와요.</div>`);
   $("goDraw").onclick = async () => {
     if (cur.e.wrong && cur.bd.show !== "except" && !confirm(`아직 반대편에 있는 펭귄이 ${cur.e.wrong}마리 있어요. 그래도 그을까요?`)) return;
     await commitAnim(); await sleep(250); soloResult(r, seed, cur.line);

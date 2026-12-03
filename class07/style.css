@@ -265,7 +265,67 @@ header .sub{min-width:0}
 .mini .mt{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:2px}
 .mini svg{width:100%;height:auto;display:block}
 /* 화면 흔들림 방지: 스크롤바 자리를 항상 비워 두고, 바뀌는 글 상자의 높이를 고정 */
-html{overflow-y:scroll;scrollbar-gutter:stable}
+html{scrollbar-gutter:stable}
 .side .hint{min-height:calc(1.55em * 4 + 20px);box-sizing:border-box}
 #pSub{min-height:calc(1.4em * 2)}
 .eq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 한 화면에 맞추기 (스크롤 없이) */
+.layout{padding:12px 16px}
+.lvchips{margin-bottom:8px}
+.lvhead{margin:0 0 8px}
+.lvhead h2{font-size:20px}
+.arena{padding:6px 10px 10px}
+.levers{gap:6px}
+.lever{padding:5px 10px}
+.nud{height:34px}
+.lever input[type=range]::-webkit-slider-thumb{height:32px;width:26px}
+.legend2{margin:6px 4px 0}
+.side .card{padding:14px 16px;margin-bottom:10px}
+.side .card h3{margin:0 0 8px}
+.eq{font-size:20px}
+.orient{gap:2px;margin-top:6px}
+.orient img{width:22px;height:27px}
+.stat{padding:6px 0}
+.hint{margin-top:8px;padding:8px 12px}
+.side .hint{min-height:calc(1.55em * 3 + 16px)}
+main{--cut:0px;--cut2:0px}
+main:has(#banner:not(.hide)){--cut:96px}
+main:has(#speedBar:not(.hide)){--cut2:38px}
+@media(min-width:981px){
+  .arena svg.plot{max-height:max(220px,calc(100vh - 372px - var(--cut) - var(--cut2)))}
+  .play .side{overflow:auto;scrollbar-width:thin}
+}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.rhead h3{margin:0!important}
+.ptchip{background:var(--navy);color:var(--yel);font-weight:800;border-radius:999px;padding:4px 12px;font-size:18px;white-space:nowrap}
+.ptchip small{font-size:12px;opacity:.8;margin-left:2px}
+.vs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.vs3>div{position:relative;border-radius:12px;padding:8px 6px;text-align:center;background:var(--ice)}
+.vs3>div.mine{background:#FFF6E0}
+.vs3>div.cmp{background:#E3F4EA}.vs3>div.cmp2{background:#F2EAFA}
+.vs3 b{display:block;font-size:26px;color:var(--navy);line-height:1.2}
+.vs3 b small{font-size:13px;color:var(--muted)}
+.vs3 .cmp b{color:#1E7A45}.vs3 .cmp2 b{color:#7A3FB0}
+.vs3 input{position:absolute;top:6px;right:6px;width:16px;height:16px;margin:0;cursor:pointer}
+.why{font-size:14px;line-height:1.6;margin-top:8px}
+.concept summary{font-weight:800;color:var(--navy);cursor:pointer;font-size:15px}
+.concept div{font-size:13.5px;line-height:1.65;margin-top:6px}
+#rAct .btn{white-space:nowrap;padding:10px 12px}
+@media(min-width:981px) and (max-height:760px){
+  header{padding:8px 16px}
+  .side .card{padding:10px 14px;margin-bottom:8px}
+  .side .card h3{font-size:15px;margin-bottom:6px}
+  .eq{font-size:18px}
+  .orient img{width:18px;height:22px}
+  .orient div{font-size:14px}
+  .stat{padding:4px 0}
+  .sides div{padding:5px}.sides b{font-size:16px}
+  .hint,.why{font-size:13px}
+  .lever{padding:3px 10px}.nud{height:30px}
+  .vs3 b{font-size:22px}
+  .concept div{font-size:13px}
+  .event{padding:8px 14px}
+}
+.orient{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+.orient div{font-size:14px}
+.sides{margin-top:4px}
