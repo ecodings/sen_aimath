@@ -145,3 +145,5 @@ header .sub{min-width:0}
 .board .brow .rk{width:26px;height:26px;font-size:13px}
 .board .brow .nm{font-size:14px}
 .board .brow .sc{font-size:14px}
+.chipbtn{font:inherit;font-size:14px;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.chipbtn:hover{background:rgba(255,255,255,.25)}

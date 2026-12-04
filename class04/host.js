@@ -41,8 +41,14 @@ $("newGameBtn").onclick = async () => {
 };
 
 let pollT = null;
+// 로그아웃: 이 기기에 저장된 교사 코드·참여 코드를 지우고 시작 화면으로 (서버의 게임은 그대로)
+$("logoutBtn").onclick = () => {
+  if (!confirm("로그아웃할까요?\n이 기기에 저장된 교사 코드와 참여 코드가 지워지고 시작 화면으로 돌아가요.\n지금 게임은 서버에 남아 있어 참여 코드로 '이어하기'할 수 있어요.")) return;
+  try { localStorage.removeItem(LSH); } catch (e) {} H = {};
+  const u = new URL(location.pathname, location.href); if (QS.get("api")) u.searchParams.set("api", QS.get("api")); location.href = u.toString();
+};
 function enter() {
-  $("setupView").classList.add("hide"); $("mainView").classList.remove("hide");
+  $("setupView").classList.add("hide"); $("mainView").classList.remove("hide"); $("logoutBtn").classList.remove("hide");
   if (!offline()) { $("cPin").classList.remove("hide"); $("cPinV").textContent = H.pin; $("cNet").classList.remove("hide"); poll(); clearInterval(pollT); pollT = setInterval(poll, 2500); }
   else { $("cNet").classList.remove("hide"); $("netDot").classList.add("off"); $("netTxt").textContent = "오프라인 모드"; }
   render();

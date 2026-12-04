@@ -1,5 +1,6 @@
 // ===== SenMart 천하제일 알바대회 — 학생 화면 =====
-const LS = "senmart_cup_v1";
+const SOLO = typeof TEACHER_SOLO !== "undefined" && TEACHER_SOLO;   // 교사용 1인 모드 (teacher.html)
+const LS = SOLO ? "senmart_teacher_solo_v1" : "senmart_cup_v1";
 let S = loadS();
 let G = null, offset = 0, lastKey = "", lastPhase = -1, netOk = true;
 
@@ -10,7 +11,8 @@ const ph = () => offline() ? S.off.phase : (G ? G.phase : 0);
 function mySub(r) { if (offline()) return S.off.subs[r] || null; return (G && G.mine && G.mine[r]) || (G && G.subs && G.subs[r] && G.subs[r][S.id]) || null; }
 
 // ---------- 입장 ----------
-if (!API) { $("onlineFields").classList.add("hide"); $("offBtn").classList.add("hide"); $("joinMsg").style.color = "var(--muted)"; $("joinMsg").textContent = "순위판 서버가 설정되지 않아 오프라인 모드로 진행해요."; }
+if (SOLO) { $("onlineFields").classList.add("hide"); $("offBtn").classList.add("hide"); }
+else if (!API) { $("onlineFields").classList.add("hide"); $("offBtn").classList.add("hide"); $("joinMsg").style.color = "var(--muted)"; $("joinMsg").textContent = "순위판 서버가 설정되지 않아 오프라인 모드로 진행해요."; }
 if (QS.get("pin")) $("inPin").value = QS.get("pin").replace(/\D/g, "").slice(0, 4);
 $("inPin").oninput = () => { $("inPin").value = $("inPin").value.replace(/\D/g, "").slice(0, 4); };
 $("inName").onkeydown = e => { if (e.key === "Enter") join(); };
@@ -21,7 +23,7 @@ async function join() {
   const name = $("inName").value.replace(/\s+/g, " ").trim().replace(/점$/, "");
   $("joinMsg").style.color = "var(--red)";
   if (!name) { $("joinMsg").textContent = "지점 이름을 정해 주세요."; return; }
-  if (!API || $("onlineFields").classList.contains("hide")) {
+  if (SOLO || !API || $("onlineFields").classList.contains("hide")) {
     S = { mode: "offline", name, off: { phase: 1, subs: {} }, practice: null }; saveS(); start(); return;
   }
   const pin = $("inPin").value;
@@ -33,12 +35,18 @@ async function join() {
   } catch (e) { $("joinMsg").style.color = "var(--red)"; $("joinMsg").textContent = e.server ? e.message : "서버에 연결하지 못했어요. 인터넷을 확인하거나 오프라인 모드로 하세요."; }
   $("joinBtn").disabled = false;
 }
-function leave() { if (!confirm("이 기기의 입장 정보를 지울까요? (서버의 기록은 그대로 남아요)")) return; S = {}; saveS(); location.reload(); }
+// 로그아웃: 이 기기에 저장된 입장 정보(방 코드·지점)를 지우고 입장 화면으로 (서버 기록은 그대로)
+const cleanURL = () => { const u = new URL(location.pathname, location.href); if (QS.get("api")) u.searchParams.set("api", QS.get("api")); return u.toString(); };
+function leave() {
+  if (!confirm(SOLO ? "처음부터 다시 할까요? (지금까지의 진열과 결과가 지워져요)" : "로그아웃할까요?\n이 기기에 저장된 입장 정보(참여 코드·지점 이름)가 지워지고 입장 화면으로 돌아가요.\n서버의 기록은 그대로 남아요.")) return;
+  try { localStorage.removeItem(LS); } catch (e) {} S = {}; location.href = cleanURL();
+}
 
 function start() {
   $("joinView").classList.add("hide"); $("gameView").classList.remove("hide");
   ["cStore", "cPhase"].forEach(id => $(id).classList.remove("hide"));
   $("cStore").innerHTML = `🏪 <b>${storeName(S.name)}</b>`;
+  $("logoutBtn").classList.remove("hide"); $("logoutBtn").textContent = SOLO ? "↺ 처음부터" : "⎋ 로그아웃"; $("logoutBtn").onclick = leave;
   if (!offline()) { $("cNet").classList.remove("hide"); poll(); setInterval(poll, 3000); }
   renderAll();
 }
@@ -123,9 +131,9 @@ function renderPractice(box) {
     <div class="grid g2"><div class="card"><h3>연습 진열 <span class="pill">일주일</span></h3>${shelvesHTML(1, false)}
       <div class="btnrow"><button class="btn y" id="pracBtn">🧪 연습 영업 시작</button></div><div class="small muted" id="pracHint" style="margin-top:6px"></div></div>
     <div id="pracRes">${done ? practiceResult() : `<div class="card"><h3>💡 진열 효과는 어떻게 생길까?</h3><div class="small"><p style="margin:0 0 6px">A와 B를 나란히 두면, <b>A를 사러 온 손님 중 B를 안 산 손님</b>이 B를 하나 더 집을 수 있어요.</p><p style="margin:0">결과를 보고, 어떤 단짝이 효과가 클지 생각해 보세요.</p></div></div>`}</div></div>
-    ${offline() ? `<div class="note" style="margin-top:14px">연습이 끝나면 선생님 화면의 열쇠로 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">🔑 1라운드 열기</button></div>` : ""}`;
+    ${SOLO ? `<div class="note" style="margin-top:14px">연습이 끝나면 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">▶ 1라운드 열기</button></div>` : offline() ? `<div class="note" style="margin-top:14px">연습이 끝나면 선생님 화면의 열쇠로 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">🔑 1라운드 열기</button></div>` : ""}`;
   if (done) fillDisplay(decD(done.code));
-  const upd = () => { const m = validMsg(readDisplay(), 1); $("pracBtn").disabled = !!m || !!done; $("pracHint").textContent = done ? "연습 영업을 이미 했어요. 1라운드를 기다려 주세요!" : m; };
+  const upd = () => { const m = validMsg(readDisplay(), 1); $("pracBtn").disabled = !!m || !!done; $("pracHint").textContent = done ? (SOLO ? "연습 영업을 이미 했어요. 아래에서 1라운드를 여세요." : "연습 영업을 이미 했어요. 1라운드를 기다려 주세요!") : m; };
   box.querySelectorAll("select").forEach(s => s.onchange = upd); upd();
   $("pracBtn").onclick = () => { const d = readDisplay(); if (validMsg(d, 1)) return;
     const res = playRound(0, d, SEED); S.practice = { code: encD(d) }; saveS();
@@ -149,7 +157,7 @@ function renderOpen(box, r, keep) {
       <div class="small" style="margin-top:6px">🧾 영수증 분석 탭의 데이터가 <b>${EVENT3.data}</b>로 바뀌었어요. 손님 구성이 바뀌면 좋은 단짝도 바뀔까요?</div></div>` : ""}
     <div class="mission" style="margin-bottom:14px"><div class="t">${R.name} · ${R.days}일 영업</div>
     <div class="q">${r === 1 ? "“이번엔 데이터를 보고 정해. 단짝 진열대 3곳을 맡길게!”" : r === 2 ? "“지표를 배웠으니 제대로! 이번엔 계산대 옆 1칸도 맡긴다.”" : "“열흘짜리 특별 영업이야. 역전의 기회!”"}</div>
-    <div class="small" style="margin-top:6px;opacity:.9">선생님이 마감하기 전까지 몇 번이든 다시 제출할 수 있어요. 결과는 마감 후에 한꺼번에 발표해요.</div></div>
+    <div class="small" style="margin-top:6px;opacity:.9">${offline() ? "진열을 확정하면 바로 영업하고 결과가 나와요." : "선생님이 마감하기 전까지 몇 번이든 다시 제출할 수 있어요. 결과는 마감 후에 한꺼번에 발표해요."}</div></div>
     <div class="grid g2"><div class="card"><h3>${R.name} 진열 계획 <span class="pill">단짝 ${R.pairs}쌍${R.checkout ? " + 계산대 옆" : ""}</span></h3>
       ${shelvesHTML(R.pairs, R.checkout)}
       <div class="btnrow"><button class="btn y" id="subBtn">✅ 이 진열로 제출</button></div>
@@ -202,23 +210,24 @@ function renderReveal(box, r) {
   if (r === 3 && info) head = `<div class="big-result"><div class="l">🏁 천하제일 알바대회 최종 결과</div><div class="v">${info.rank}위</div>
       <div class="r">${storeName(S.name)} · 누적 순이익 증가 ${won(info.row.cum)}</div>${info.rank === 1 ? `<div style="margin-top:8px;font-size:20px">🏆 천하제일 알바왕!</div>` : ""}</div>`;
   else head = `<div class="big-result"><div class="l">${ROUNDS[r].name} 결과 · ${storeName(S.name)}</div><div class="v">${res ? "+" + won(res.profit) : "0원"}</div>
-      <div class="r">${res ? "" : "이번 라운드에 제출한 진열이 없어요. "}${info ? `현재 ${info.rank}위 / ${info.n}지점 · 누적 ${won(info.row.cum)}` : offline() ? "순위는 선생님 화면에서 확인해요" : ""}</div></div>`;
+      <div class="r">${res ? "" : "이번 라운드에 제출한 진열이 없어요. "}${info ? `현재 ${info.rank}위 / ${info.n}지점 · 누적 ${won(info.row.cum)}` : SOLO ? `누적 순이익 증가 ${won([1, 2, 3].filter(k => k <= r && S.off.subs[k]).reduce((a, k) => a + scoreOf(k, S.off.subs[k]).profit, 0))}` : offline() ? "순위는 선생님 화면에서 확인해요" : ""}</div></div>`;
   box.innerHTML = head + `<div class="grid g2"><div class="card"><h3>우리 지점 진열</h3>
       ${res ? `<table><thead><tr><th>단짝</th><th class="num">순이익 증가</th></tr></thead><tbody>${res.pairRows.map(x => `<tr><td>${PN[x.a]} + ${PN[x.b]}</td><td class="num">${won(x.profit)}</td></tr>`).join("")}
       ${res.coRow ? `<tr><td>🧾 계산대 옆: ${PN[res.coRow.i]}</td><td class="num">${won(res.coRow.profit)}</td></tr>` : ""}</tbody></table>` : `<div class="muted">제출한 진열이 없어요.</div>`}
       <div class="btnrow" style="margin-top:10px"><button class="btn g" id="toRep">📊 자세한 결과 보고서</button></div></div>
-    <div class="card"><h3>${offline() ? "선생님께 알려 주세요" : "다음 단계"}</h3>
-      ${offline() ? `<div class="small muted">결과 코드</div><div style="font-size:30px;margin:6px 0"><span class="code">${r}-${code || "-------"}</span></div>
+    <div class="card"><h3>${offline() && !SOLO ? "선생님께 알려 주세요" : "다음 단계"}</h3>
+      ${offline() && !SOLO ? `<div class="small muted">결과 코드</div><div style="font-size:30px;margin:6px 0"><span class="code">${r}-${code || "-------"}</span></div>
         <div class="small muted">선생님이 이 코드를 순위판에 입력하면 점수가 똑같이 계산돼요.</div>` : `<div class="small">${nextTxt || "모두 수고했어요! 우리 지점이 고른 단짝의 근거(지표)를 발표해 봅시다."}</div>
         ${code ? `<div class="small muted" style="margin-top:10px">결과 코드 <span class="code">${r}-${code}</span></div>` : ""}`}
-      ${offline() && r < 3 ? `<div class="btnrow" style="margin-top:12px"><button class="btn" id="nextBtn">🔑 ${ROUNDS[r + 1].name} 열기</button></div>` : ""}</div></div>`;
+      ${offline() && r < 3 ? `<div class="btnrow" style="margin-top:12px"><button class="btn" id="nextBtn">${SOLO ? "▶" : "🔑"} ${ROUNDS[r + 1].name} 열기</button></div>` : ""}</div></div>`;
   $("toRep").onclick = () => { repSel = r; renderReport(); go("report"); };
   if ($("nextBtn")) $("nextBtn").onclick = () => askKey(OPEN[r + 1]);
 }
 
 // ---------- 오프라인 열쇠 ----------
 let keyTarget = 0;
-function askKey(target) { keyTarget = target; $("keyTitle").textContent = `🔑 ${PHASES[target][1]} 열기`; $("keyIn").value = ""; $("keyMsg").textContent = ""; $("keyOv").classList.add("on"); setTimeout(() => $("keyIn").focus(), 50); }
+function askKey(target) { if (SOLO) { S.off.phase = target; saveS(); lastKey = ""; renderAll(); go("store"); return; }
+  keyTarget = target; $("keyTitle").textContent = `🔑 ${PHASES[target][1]} 열기`; $("keyIn").value = ""; $("keyMsg").textContent = ""; $("keyOv").classList.add("on"); setTimeout(() => $("keyIn").focus(), 50); }
 function keyOk() { if ($("keyIn").value.trim() !== offKey(keyTarget)) { $("keyMsg").textContent = "열쇠가 맞지 않아요."; return; }
   $("keyOv").classList.remove("on"); S.off.phase = keyTarget; saveS(); lastKey = ""; renderAll(); go("store"); }
 $("keyOk").onclick = keyOk; $("keyIn").onkeydown = e => { if (e.key === "Enter") keyOk(); }; $("keyCancel").onclick = () => $("keyOv").classList.remove("on");
@@ -317,10 +326,10 @@ $("xlsxBtn").onclick = () => {
 // ---------- 순위판 · 전체 ----------
 function renderSide() {
   if (offline()) {
-    $("board").querySelector(".bsub").textContent = "오프라인 모드 · 전체 순위는 선생님 화면에서 확인해요";
+    $("board").querySelector(".bsub").textContent = SOLO ? "교사용 1인 모드 · 라운드별 순이익 증가" : "오프라인 모드 · 전체 순위는 선생님 화면에서 확인해요";
     const items = [1, 2, 3].filter(r => S.off.subs[r]).map(r => ({ r, s: scoreOf(r, S.off.subs[r]) }));
     $("board").querySelector(".blist").style.height = "auto";
-    $("board").querySelector(".blist").innerHTML = items.length ? `<table><tbody>${items.map(x => `<tr><td>${ROUNDS[x.r].name}</td><td class="num">${won(x.s.profit)}</td><td><span class="code">${x.r}-${S.off.subs[x.r]}</span></td></tr>`).join("")}
+    $("board").querySelector(".blist").innerHTML = items.length ? `<table><tbody>${items.map(x => `<tr><td style="white-space:nowrap">${ROUNDS[x.r].name}</td><td class="num">${won(x.s.profit)}</td>${SOLO ? "" : `<td><span class="code">${x.r}-${S.off.subs[x.r]}</span></td>`}</tr>`).join("")}
       <tr><td><b>합계</b></td><td class="num"><b>${won(items.reduce((a, x) => a + x.s.profit, 0))}</b></td><td></td></tr></tbody></table>` : `<div class="empty">아직 결과가 없어요.</div>`;
     return;
   }
@@ -334,11 +343,11 @@ function renderHeader() {
 }
 function renderAll() {
   const p = ph();
-  if (p !== lastPhase && lastPhase !== -1) { go("store"); if (roundOfReveal(p)) setTimeout(() => { const b = document.querySelector(".big-result"); b && b.classList.add("flash"); }, 50); }
+  if (p !== lastPhase && lastPhase !== -1) { go("store"); repSel = null; if (roundOfReveal(p)) setTimeout(() => { const b = document.querySelector(".big-result"); b && b.classList.add("flash"); }, 50); }
   renderHeader(); renderStore(); renderData(); renderReport(); renderSide();
 }
 // 규칙 탭에 '입장 정보 지우기'
-document.querySelector("#tab-help .card").insertAdjacentHTML("beforeend", `<div style="margin-top:14px"><button class="btn g" id="leaveBtn" style="padding:7px 12px;font-size:13px">↩ 이 기기의 입장 정보 지우기</button></div>`);
+document.querySelector("#tab-help .card").insertAdjacentHTML("beforeend", `<div style="margin-top:14px"><button class="btn g" id="leaveBtn" style="padding:7px 12px;font-size:13px">${SOLO ? "↺ 처음부터 다시" : "↩ 이 기기의 입장 정보 지우기"}</button></div>`);
 $("leaveBtn").onclick = leave;
 
 if (S.mode === "offline" || (S.mode === "online" && API && S.pin === (QS.get("pin") || S.pin))) start();
