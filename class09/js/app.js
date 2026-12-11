@@ -170,7 +170,7 @@ const PRINCIPLE = ['s1', 's2', 's3', 's4', 's5', 'iou', 'nms'];
 const PAGES = ['home', 'try', ...PRINCIPLE, 'mine'];
 const SHOW_PICK = new Set(['s1', 's2', 's3', 's4', 's5', 'nms']);
 const DESC = {
-  home: '수학·정보 융합형 프로그램(고등) 7차시 · 한 번만 보고 모두 찾아낸다 — 객체 탐지 모델 YOLO의 수학',
+  home: '수학·정보 융합형 프로그램(고등) 9차시 · 한 번만 보고 모두 찾아낸다 — 객체 탐지 모델 YOLO의 수학',
   try: '사진을 올리거나 웹캠을 켜면, 일상 사물 80종을 배운 실제 YOLO 모델(YOLOv5n)이 브라우저 안에서 물체를 찾아요.',
   mine: '직접 찍은 사진(또는 예제 사진)에 정답 상자를 그려 원리 ①~⑤·⑦의 예시로 쓰고, 상자 표기법을 비교해요.',
 };
@@ -300,7 +300,7 @@ async function renderS2() {
     const v = cur.prob[r][c];
     $('s2Cell').innerHTML = `<div class="lab">고른 칸: ${c + 1}열 ${r + 1}행</div><div class="big">물체가 있을 확률 ${v} → ${v >= thr && v > 0 ? '있을 가능성이 크다' : v > 0 ? '있을 가능성이 작다' : '없다고 본다'}</div>`;
   } else $('s2Cell').innerHTML = '<div class="lab">고른 칸</div><div class="big">사진의 칸을 눌러 보세요</div>';
-  $('s2Note').textContent = cur.generated ? '※ 직접 그린 상자를 바탕으로 만든 학습용 예시 값이에요.' : '※ 7차시 PPT·학습지와 같은 학습용 예시 값이에요.';
+  $('s2Note').textContent = cur.generated ? '※ 직접 그린 상자를 바탕으로 만든 학습용 예시 값이에요.' : '※ 9차시 PPT·학습지와 같은 학습용 예시 값이에요.';
   drawSigmoid();
 }
 $('zIn').addEventListener('input', drawSigmoid);
@@ -447,7 +447,7 @@ async function renderS4() {
     $('s4Bars').innerHTML = cur.classes.map((n, i) => `<div class="b${probs[i] === mx ? ' max' : ''}"><span class="nm">${n}</span><div class="track"><div class="fill" style="width:${probs[i] * 100}%"></div></div><span class="v">${probs[i].toFixed(2)}</span></div>`).join('');
     $('s4Ans').innerHTML = `<span class="pill">가장 큰 확률 ${mx.toFixed(2)} → ${cur.classes[probs.indexOf(mx)]}</span>`;
   }
-  $('s4Note').textContent = (cur.generated ? '※ 학습용 예시 값이에요.' : '※ 7차시 PPT·학습지와 같은 학습용 예시 값이에요.') + ' 실제 YOLO는 80가지 정도의 클래스를 구분해요.';
+  $('s4Note').textContent = (cur.generated ? '※ 학습용 예시 값이에요.' : '※ 9차시 PPT·학습지와 같은 학습용 예시 값이에요.') + ' 실제 YOLO는 80가지 정도의 클래스를 구분해요.';
 }
 
 /* =========================================================
@@ -614,7 +614,7 @@ async function renderNMS() {
   }).join('');
   $('nmsLog').innerHTML = nmsState.log;
   $('nmsNote').textContent = cur.realCandidates ? '※ 실제 탐지 모델(YOLOv5n)이 이 사진에서 낸 NMS 전 후보 상자예요. 신뢰도 = 존재 확률 × 클래스 확률.'
-    : cur.generated ? '※ 정답 상자를 조금씩 움직여 만든 학습용 후보 상자예요.' : '※ 7차시 PPT와 같은 학습용 후보 상자예요.';
+    : cur.generated ? '※ 정답 상자를 조금씩 움직여 만든 학습용 후보 상자예요.' : '※ 9차시 PPT와 같은 학습용 후보 상자예요.';
 }
 
 /* =========================================================
