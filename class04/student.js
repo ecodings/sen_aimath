@@ -35,18 +35,12 @@ async function join() {
   } catch (e) { $("joinMsg").style.color = "var(--red)"; $("joinMsg").textContent = e.server ? e.message : "서버에 연결하지 못했어요. 인터넷을 확인하거나 오프라인 모드로 하세요."; }
   $("joinBtn").disabled = false;
 }
-// 로그아웃: 이 기기에 저장된 입장 정보(방 코드·지점)를 지우고 입장 화면으로 (서버 기록은 그대로)
-const cleanURL = () => { const u = new URL(location.pathname, location.href); if (QS.get("api")) u.searchParams.set("api", QS.get("api")); return u.toString(); };
-function leave() {
-  if (!confirm(SOLO ? "처음부터 다시 할까요? (지금까지의 진열과 결과가 지워져요)" : "로그아웃할까요?\n이 기기에 저장된 입장 정보(참여 코드·지점 이름)가 지워지고 입장 화면으로 돌아가요.\n서버의 기록은 그대로 남아요.")) return;
-  try { localStorage.removeItem(LS); } catch (e) {} S = {}; location.href = cleanURL();
-}
+function leave() { if (!confirm(SOLO ? "처음부터 다시 할까요? (지금까지의 진열과 결과가 지워져요)" : "이 기기의 입장 정보를 지울까요? (서버의 기록은 그대로 남아요)")) return; S = {}; saveS(); location.reload(); }
 
 function start() {
   $("joinView").classList.add("hide"); $("gameView").classList.remove("hide");
   ["cStore", "cPhase"].forEach(id => $(id).classList.remove("hide"));
   $("cStore").innerHTML = `🏪 <b>${storeName(S.name)}</b>`;
-  $("logoutBtn").classList.remove("hide"); $("logoutBtn").textContent = SOLO ? "↺ 처음부터" : "⎋ 로그아웃"; $("logoutBtn").onclick = leave;
   if (!offline()) { $("cNet").classList.remove("hide"); poll(); setInterval(poll, 3000); }
   renderAll();
 }
@@ -140,12 +134,14 @@ function renderPractice(box) {
     animate(res.nRec, "연습 영업 중… (일주일)", () => { lastKey = ""; renderAll(); }); };
   if ($("nextBtn")) $("nextBtn").onclick = () => askKey(2);
 }
+// 받침에 따라 을/를 (컵라면을, 삼각김밥을, 생수를)
+const eul = w => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "을" : "를"); };
 function practiceResult() {
   const d = decD(S.practice.code), res = playRound(0, d, SEED), row = res.pairRows[0];
   return `<div class="big-result"><div class="l">연습 결과 · ${PRODUCTS[row.a][4]} ${PN[row.a]} + ${PRODUCTS[row.b][4]} ${PN[row.b]}</div><div class="v">+${won(res.profit)}</div>
     <div class="r">${PN[row.b]} ${row.ab}개 · ${PN[row.a]} ${row.ba}개를 더 팔았어요</div></div>
     <div class="card"><h3>이렇게 계산됐어요</h3><div class="small">
-    <p style="margin:0 0 6px">${PN[row.a]}를 산 손님 중 일부가 옆의 ${PN[row.b]}도 집었고(${row.ab}개), ${PN[row.b]}를 산 손님 중 일부가 ${PN[row.a]}도 집었어요(${row.ba}개).</p>
+    <p style="margin:0 0 6px">${eul(PN[row.a])} 산 손님 중 일부가 옆의 ${PN[row.b]}도 집었고(${row.ab}개), ${eul(PN[row.b])} 산 손님 중 일부가 ${PN[row.a]}도 집었어요(${row.ba}개).</p>
     <p style="margin:0 0 6px">더 판 매출 ${won(res.sales)} × 마진 30% = <b>순이익 증가 ${won(res.profit)}</b> → 이것이 대회 점수예요.</p>
     <p style="margin:0" class="muted">다른 모둠은 얼마나 나왔을까요? 효과가 큰 단짝과 작은 단짝은 무엇이 다를까요? 1라운드부터는 영수증을 분석해서 <b>3쌍</b>을 골라요.</p></div></div>`;
 }
