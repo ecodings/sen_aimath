@@ -35,18 +35,12 @@ async function join() {
   } catch (e) { $("joinMsg").style.color = "var(--red)"; $("joinMsg").textContent = e.server ? e.message : "서버에 연결하지 못했어요. 인터넷을 확인하거나 오프라인 모드로 하세요."; }
   $("joinBtn").disabled = false;
 }
-// 로그아웃: 이 기기에 저장된 입장 정보(방 코드·지점)를 지우고 입장 화면으로 (서버 기록은 그대로)
-const cleanURL = () => { const u = new URL(location.pathname, location.href); if (QS.get("api")) u.searchParams.set("api", QS.get("api")); return u.toString(); };
-function leave() {
-  if (!confirm(SOLO ? "처음부터 다시 할까요? (지금까지의 진열과 결과가 지워져요)" : "로그아웃할까요?\n이 기기에 저장된 입장 정보(참여 코드·지점 이름)가 지워지고 입장 화면으로 돌아가요.\n서버의 기록은 그대로 남아요.")) return;
-  try { localStorage.removeItem(LS); } catch (e) {} S = {}; location.href = cleanURL();
-}
+function leave() { if (!confirm(SOLO ? "처음부터 다시 할까요? (지금까지의 진열과 결과가 지워져요)" : "이 기기의 입장 정보를 지울까요? (서버의 기록은 그대로 남아요)")) return; S = {}; saveS(); location.reload(); }
 
 function start() {
   $("joinView").classList.add("hide"); $("gameView").classList.remove("hide");
   ["cStore", "cPhase"].forEach(id => $(id).classList.remove("hide"));
   $("cStore").innerHTML = `🏪 <b>${storeName(S.name)}</b>`;
-  $("logoutBtn").classList.remove("hide"); $("logoutBtn").textContent = SOLO ? "↺ 처음부터" : "⎋ 로그아웃"; $("logoutBtn").onclick = leave;
   if (!offline()) { $("cNet").classList.remove("hide"); poll(); setInterval(poll, 3000); }
   renderAll();
 }
@@ -131,7 +125,7 @@ function renderPractice(box) {
     <div class="grid g2"><div class="card"><h3>연습 진열 <span class="pill">일주일</span></h3>${shelvesHTML(1, false)}
       <div class="btnrow"><button class="btn y" id="pracBtn">🧪 연습 영업 시작</button></div><div class="small muted" id="pracHint" style="margin-top:6px"></div></div>
     <div id="pracRes">${done ? practiceResult() : `<div class="card"><h3>💡 진열 효과는 어떻게 생길까?</h3><div class="small"><p style="margin:0 0 6px">A와 B를 나란히 두면, <b>A를 사러 온 손님 중 B를 안 산 손님</b>이 B를 하나 더 집을 수 있어요.</p><p style="margin:0">결과를 보고, 어떤 단짝이 효과가 클지 생각해 보세요.</p></div></div>`}</div></div>
-    ${SOLO ? `<div class="note" style="margin-top:14px">연습이 끝나면 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">▶ 1라운드 열기</button></div>` : offline() ? `<div class="note" style="margin-top:14px">연습이 끝나면 선생님 안내에 따라 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">▶ 1라운드 열기</button></div>` : ""}`;
+    ${SOLO ? `<div class="note" style="margin-top:14px">연습이 끝나면 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">▶ 1라운드 열기</button></div>` : offline() ? `<div class="note" style="margin-top:14px">연습이 끝나면 선생님 화면의 열쇠로 <b>1라운드</b>를 열어요. <button class="btn g" id="nextBtn" style="margin-left:6px;padding:6px 10px">🔑 1라운드 열기</button></div>` : ""}`;
   if (done) fillDisplay(decD(done.code));
   const upd = () => { const m = validMsg(readDisplay(), 1); $("pracBtn").disabled = !!m || !!done; $("pracHint").textContent = done ? (SOLO ? "연습 영업을 이미 했어요. 아래에서 1라운드를 여세요." : "연습 영업을 이미 했어요. 1라운드를 기다려 주세요!") : m; };
   box.querySelectorAll("select").forEach(s => s.onchange = upd); upd();
@@ -140,12 +134,14 @@ function renderPractice(box) {
     animate(res.nRec, "연습 영업 중… (일주일)", () => { lastKey = ""; renderAll(); }); };
   if ($("nextBtn")) $("nextBtn").onclick = () => askKey(2);
 }
+// 받침에 따라 을/를 (컵라면을, 삼각김밥을, 생수를)
+const eul = w => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "을" : "를"); };
 function practiceResult() {
   const d = decD(S.practice.code), res = playRound(0, d, SEED), row = res.pairRows[0];
   return `<div class="big-result"><div class="l">연습 결과 · ${PRODUCTS[row.a][4]} ${PN[row.a]} + ${PRODUCTS[row.b][4]} ${PN[row.b]}</div><div class="v">+${won(res.profit)}</div>
     <div class="r">${PN[row.b]} ${row.ab}개 · ${PN[row.a]} ${row.ba}개를 더 팔았어요</div></div>
     <div class="card"><h3>이렇게 계산됐어요</h3><div class="small">
-    <p style="margin:0 0 6px">${PN[row.a]}를 산 손님 중 일부가 옆의 ${PN[row.b]}도 집었고(${row.ab}개), ${PN[row.b]}를 산 손님 중 일부가 ${PN[row.a]}도 집었어요(${row.ba}개).</p>
+    <p style="margin:0 0 6px">${eul(PN[row.a])} 산 손님 중 일부가 옆의 ${PN[row.b]}도 집었고(${row.ab}개), ${eul(PN[row.b])} 산 손님 중 일부가 ${PN[row.a]}도 집었어요(${row.ba}개).</p>
     <p style="margin:0 0 6px">더 판 매출 ${won(res.sales)} × 마진 30% = <b>순이익 증가 ${won(res.profit)}</b> → 이것이 대회 점수예요.</p>
     <p style="margin:0" class="muted">다른 모둠은 얼마나 나왔을까요? 효과가 큰 단짝과 작은 단짝은 무엇이 다를까요? 1라운드부터는 영수증을 분석해서 <b>3쌍</b>을 골라요.</p></div></div>`;
 }
@@ -219,17 +215,14 @@ function renderReveal(box, r) {
       ${offline() && !SOLO ? `<div class="small muted">결과 코드</div><div style="font-size:30px;margin:6px 0"><span class="code">${r}-${code || "-------"}</span></div>
         <div class="small muted">선생님이 이 코드를 순위판에 입력하면 점수가 똑같이 계산돼요.</div>` : `<div class="small">${nextTxt || "모두 수고했어요! 우리 지점이 고른 단짝의 근거(지표)를 발표해 봅시다."}</div>
         ${code ? `<div class="small muted" style="margin-top:10px">결과 코드 <span class="code">${r}-${code}</span></div>` : ""}`}
-      ${offline() && r < 3 ? `<div class="btnrow" style="margin-top:12px"><button class="btn" id="nextBtn">▶ ${ROUNDS[r + 1].name} 열기</button></div>` : ""}</div></div>`;
+      ${offline() && r < 3 ? `<div class="btnrow" style="margin-top:12px"><button class="btn" id="nextBtn">${SOLO ? "▶" : "🔑"} ${ROUNDS[r + 1].name} 열기</button></div>` : ""}</div></div>`;
   $("toRep").onclick = () => { repSel = r; renderReport(); go("report"); };
   if ($("nextBtn")) $("nextBtn").onclick = () => askKey(OPEN[r + 1]);
 }
 
 // ---------- 오프라인 열쇠 ----------
 let keyTarget = 0;
-function askKey(target) {   // 오프라인: 열쇠 없이 바로 다음 단계 (교사 안내에 맞춰 열도록 한 번만 확인)
-  if (!SOLO && !confirm(`‘${PHASES[target][1]}’ 단계를 열까요?\n선생님이 안내할 때 열어 주세요.`)) return;
-  S.off.phase = target; saveS(); lastKey = ""; renderAll(); go("store"); }
-function askKeyOld(target) {   // (예전 열쇠 입력 창, 쓰지 않음)
+function askKey(target) { if (SOLO) { S.off.phase = target; saveS(); lastKey = ""; renderAll(); go("store"); return; }
   keyTarget = target; $("keyTitle").textContent = `🔑 ${PHASES[target][1]} 열기`; $("keyIn").value = ""; $("keyMsg").textContent = ""; $("keyOv").classList.add("on"); setTimeout(() => $("keyIn").focus(), 50); }
 function keyOk() { if ($("keyIn").value.trim() !== offKey(keyTarget)) { $("keyMsg").textContent = "열쇠가 맞지 않아요."; return; }
   $("keyOv").classList.remove("on"); S.off.phase = keyTarget; saveS(); lastKey = ""; renderAll(); go("store"); }
